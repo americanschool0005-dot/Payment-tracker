@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulizidan — Payment Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FAFAF9;
+    --surface:#FFFFFF;
+    --surface-2:#F2F2F0;
+    --border:#E4E3DF;
+    --border-strong:#D2D0C9;
+    --text:#16161A;
+    --text-soft:#6B6A66;
+    --text-mute:#9B9A94;
+    --accent:#16161A;
+    --green:#2E7D4F;
+    --green-bg:#EAF4EE;
+    --red:#B3402F;
+    --red-bg:#FBEDEA;
+    --amber:#9C6B12;
+    --amber-bg:#FBF1DE;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:110px;
+  }
+  h1,h2,h3{font-weight:600;margin:0;}
+
+  .topbar{
+    background:var(--surface);
+    border-bottom:1px solid var(--border);
+    padding:20px 28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .brand{display:flex;align-items:baseline;gap:10px;}
+  .brand h1{font-size:20px;letter-spacing:-.2px;}
+  .brand .tag{font-size:12px;color:var(--text-mute);}
+  .topbar-right{display:flex;align-items:center;gap:14px;}
+  .topbar-right .date{font-size:13px;color:var(--text-soft);}
+  .btn-newmonth{
+    background:transparent;border:1px solid var(--border-strong);
+    color:var(--red);padding:8px 14px;border-radius:6px;font-size:12.5px;
+    cursor:pointer;font-family:'Inter';font-weight:500;
+  }
+  .btn-newmonth:hover{background:var(--red-bg);border-color:var(--red);}
+
+  .summary{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:1px;
+    background:var(--border);
+    border-bottom:1px solid var(--border);
+  }
+  .summary .card{
+    background:var(--surface);
+    padding:18px 22px;
+  }
+  .summary .card .label{
+    font-size:11.5px;color:var(--text-mute);margin-bottom:8px;font-weight:500;
+  }
+  .summary .card .amount{
+    font-family:'IBM Plex Mono',monospace;font-size:21px;font-weight:600;letter-spacing:-.3px;
+  }
+  .summary .card.due .amount{color:var(--text);}
+  .summary .card.paid .amount{color:var(--green);}
+  .summary .card.unpaid .amount{color:var(--red);}
+  .summary .card.lastmonth .amount{color:var(--amber);}
+
+  .tabs{
+    max-width:980px;margin:0 auto;
+    display:flex;gap:6px;padding:18px 28px 0;
+  }
+  .tab-btn{
+    background:none;border:1px solid var(--border);border-bottom:none;
+    padding:10px 22px;font-size:14px;font-weight:500;color:var(--text-soft);
+    cursor:pointer;border-radius:8px 8px 0 0;font-family:'Inter';
+    position:relative;top:1px;
+  }
+  .tab-btn.active{
+    background:var(--surface);color:var(--text);border-color:var(--border-strong);
+    border-bottom:1px solid var(--surface);
+  }
+  .tab-btn .sub{display:block;font-size:11px;color:var(--text-mute);font-weight:400;margin-top:2px;}
+  .tab-btn.active .sub{color:var(--text-soft);}
+
+  .page-wrap{
+    max-width:980px;margin:0 auto;
+    background:var(--surface);border:1px solid var(--border-strong);border-radius:0 8px 8px 8px;
+    padding:24px 28px 36px;
+  }
+
+  .group{
+    border:1px solid var(--border);
+    border-radius:8px;
+    margin-bottom:16px;
+    overflow:hidden;
+  }
+  .group-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:13px 16px;background:var(--surface-2);
+    border-bottom:1px solid var(--border);
+    gap:10px;flex-wrap:wrap;
+  }
+  .group-head .gname{
+    font-weight:600;font-size:15px;
+    background:transparent;border:none;border-bottom:1px solid transparent;
+    color:var(--text);padding:2px 2px;min-width:90px;font-family:'Inter';
+  }
+  .group-head .gname:hover, .group-head .gname:focus{border-bottom:1px solid var(--border-strong);outline:none;}
+  .group-defaults{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text-soft);}
+  .group-defaults label{display:flex;align-items:center;gap:5px;}
+  .group-defaults input{
+    width:84px;font-family:'IBM Plex Mono';font-size:12px;
+    border:1px solid var(--border);border-radius:5px;padding:4px 6px;background:var(--surface);color:var(--text);
+  }
+  .group-del{
+    background:none;border:none;color:var(--text-mute);cursor:pointer;font-size:17px;line-height:1;
+    padding:2px 6px;border-radius:5px;
+  }
+  .group-del:hover{color:var(--red);background:var(--red-bg);}
+
+  table.students{width:100%;border-collapse:collapse;}
+  table.students th{
+    text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;
+    color:var(--text-mute);padding:8px 16px;font-weight:600;border-bottom:1px solid var(--border);
+  }
+  table.students td{padding:8px 16px;border-bottom:1px solid var(--border);font-size:13.5px;vertical-align:middle;}
+  table.students tr:last-child td{border-bottom:none;}
+  .sname{
+    width:100%;border:none;background:transparent;font-family:'Inter';font-size:13.5px;
+    color:var(--text);border-bottom:1px solid transparent;padding:3px 2px;
+  }
+  .sname:hover,.sname:focus{border-bottom:1px solid var(--border-strong);outline:none;}
+  .samount{
+    width:100px;font-family:'IBM Plex Mono';font-size:13px;border:1px solid var(--border);
+    border-radius:5px;padding:5px 6px;background:var(--surface);color:var(--text);text-align:right;
+  }
+  .status-toggle{
+    border:none;border-radius:5px;padding:6px 12px;font-size:11px;font-weight:600;
+    cursor:pointer;letter-spacing:.3px;text-transform:uppercase;font-family:'Inter';
+    min-width:68px;
+  }
+  .status-toggle.is-paid{background:var(--green-bg);color:var(--green);}
+  .status-toggle.is-unpaid{background:var(--red-bg);color:var(--red);}
+  .row-del{background:none;border:none;color:var(--text-mute);cursor:pointer;font-size:15px;}
+  .row-del:hover{color:var(--red);}
+
+  .add-student{
+    display:block;width:100%;text-align:left;padding:10px 16px;background:none;border:none;
+    color:var(--text-soft);font-size:12.5px;cursor:pointer;border-top:1px solid var(--border);
+  }
+  .add-student:hover{color:var(--text);background:var(--surface-2);}
+
+  .add-group{
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    width:100%;padding:14px;background:none;border:1px dashed var(--border-strong);border-radius:8px;
+    color:var(--text-soft);font-size:13.5px;cursor:pointer;margin-top:4px;font-family:'Inter';font-weight:500;
+  }
+  .add-group:hover{border-color:var(--text);color:var(--text);}
+
+  .empty-state{
+    text-align:center;padding:60px 20px;color:var(--text-mute);
+  }
+  .empty-state .big{font-size:15px;color:var(--text-soft);margin-bottom:6px;font-weight:500;}
+  .empty-state .small{font-size:13px;}
+
+  .fab{
+    position:fixed;bottom:26px;right:30px;
+    background:var(--text);color:var(--bg);border:none;
+    padding:14px 22px;border-radius:8px;font-size:14px;font-weight:600;
+    cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18);
+    display:flex;align-items:center;gap:8px;font-family:'Inter';
+  }
+  .fab:hover{background:#2b2b30;}
+
+  .modal-overlay{
+    display:none;position:fixed;inset:0;background:rgba(20,20,22,.45);
+    align-items:center;justify-content:center;z-index:50;padding:20px;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal{
+    background:var(--surface);border-radius:10px;max-width:420px;width:100%;
+    padding:26px 28px;box-shadow:0 14px 40px rgba(0,0,0,.18);
+    position:relative;border:1px solid var(--border);
+  }
+  .modal h3{font-size:18px;margin-bottom:4px;}
+  .modal .sub{font-size:12.5px;color:var(--text-soft);margin-bottom:18px;}
+  .modal label{display:block;font-size:11.5px;color:var(--text-soft);margin:14px 0 6px;font-weight:500;}
+  .modal select, .modal input{
+    width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:6px;
+    background:var(--surface);font-family:'Inter';font-size:14px;color:var(--text);
+  }
+  .modal .result{
+    margin-top:20px;padding:16px;background:var(--surface-2);border-radius:8px;
+    border:1px solid var(--border);
+  }
+  .modal .result .row{display:flex;justify-content:space-between;font-size:13.5px;padding:4px 0;color:var(--text-soft);}
+  .modal .result .row.total{
+    border-top:1px solid var(--border);margin-top:6px;padding-top:10px;
+    font-family:'IBM Plex Mono';font-weight:600;font-size:16px;color:var(--green);
+  }
+  .modal-close{
+    position:absolute;top:18px;right:18px;background:none;border:none;font-size:18px;cursor:pointer;color:var(--text-mute);
+  }
+  .modal-actions{display:flex;justify-content:flex-end;margin-top:18px;}
+  .modal-actions button{
+    background:var(--text);color:var(--bg);border:none;padding:9px 18px;border-radius:6px;
+    cursor:pointer;font-family:'Inter';font-size:13px;font-weight:500;
+  }
+
+  @media (max-width: 700px){
+    .summary{grid-template-columns:repeat(2,1fr);}
+    .page-wrap{border-radius:8px;margin:0 16px;}
+    .tabs{padding:18px 16px 0;}
+    .topbar{padding:16px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <h1>Pulizidan</h1>
+    <span class="tag">Payment tracker</span>
+  </div>
+  <div class="topbar-right">
+    <span class="date" id="todayLabel"></span>
+    <button class="btn-newmonth" id="newMonthBtn" title="Archive this month's payments and reset all students to unpaid">Start new month</button>
+  </div>
+</div>
+
+<div class="summary">
+  <div class="card due">
+    <div class="label">Money to be paid</div>
+    <div class="amount" id="sumDue">0 so'm</div>
+  </div>
+  <div class="card paid">
+    <div class="label">Money paid</div>
+    <div class="amount" id="sumPaid">0 so'm</div>
+  </div>
+  <div class="card unpaid">
+    <div class="label">Unpaid money</div>
+    <div class="amount" id="sumUnpaid">0 so'm</div>
+  </div>
+  <div class="card lastmonth">
+    <div class="label">Paid last month</div>
+    <div class="amount" id="sumLastMonth">0 so'm</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" id="tabMwf" data-day="mwf">MWF<span class="sub">Mon · Wed · Fri</span></button>
+  <button class="tab-btn" id="tabTts" data-day="tts">TTS<span class="sub">Tue · Thu · Sat</span></button>
+</div>
+
+<div class="page-wrap">
+  <div id="pageContent"></div>
+</div>
+
+<button class="fab" id="openPayout">Calculate payout</button>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="modal-close" id="modalClose">&times;</button>
+    <h3>Calculate your cut</h3>
+    <div class="sub">Pick a scope and your percentage to see what you're owed.</div>
+
+    <label>Scope</label>
+    <select id="scopeSelect"></select>
+
+    <label>Your cut (%)</label>
+    <input type="number" id="cutInput" min="0" max="100" step="1" value="40">
+
+    <div class="result">
+      <div class="row"><span>Total paid in scope</span><span id="resTotal">0 so'm</span></div>
+      <div class="row"><span>Your percentage</span><span id="resPct">40%</span></div>
+      <div class="row total"><span>Your cut</span><span id="resCut">0 so'm</span></div>
+    </div>
+    <div class="modal-actions">
+      <button id="modalDone">Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'pulizidan-data-v1';
+const uid = () => Math.random().toString(36).slice(2,10);
+const money = n => Math.round(n||0).toLocaleString('en-US') + " so'm";
+
+function defaultData(){
+  return { mwf: [], tts: [], log: [] };
+}
+
+let data = load();
+let activeDay = 'mwf';
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return defaultData();
+}
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function monthKey(date){
+  return date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0');
+}
+
+function findLogEntry(studentId){
+  const mk = monthKey(new Date());
+  for(let i=data.log.length-1;i>=0;i--){
+    if(data.log[i].studentId === studentId && data.log[i].month === mk) return data.log[i];
+  }
+  return null;
+}
+
+function logPayment(student, group, day){
+  const now = new Date();
+  const entry = {
+    id: uid(), studentId: student.id, studentName: student.name,
+    groupId: group.id, groupName: group.name, day,
+    amount: student.paidAmount, date: now.toISOString(), month: monthKey(now)
+  };
+  data.log.push(entry);
+}
+function unlogPayment(studentId){
+  const mk = monthKey(new Date());
+  for(let i=data.log.length-1;i>=0;i--){
+    if(data.log[i].studentId===studentId && data.log[i].month===mk){
+      data.log.splice(i,1);
+      return;
+    }
+  }
+}
+function updateLogAmount(studentId, amount){
+  const e = findLogEntry(studentId);
+  if(e){ e.amount = amount; }
+}
+
+function togglePaid(day, groupId, studentId){
+  const group = data[day].find(g=>g.id===groupId);
+  const student = group.students.find(s=>s.id===studentId);
+  student.paid = !student.paid;
+  if(student.paid){
+    if(!student.paidAmount) student.paidAmount = student.amount;
+    logPayment(student, group, day);
+  } else {
+    unlogPayment(studentId);
+  }
+  save(); render();
+}
+
+function setStudentField(day, groupId, studentId, field, value){
+  const group = data[day].find(g=>g.id===groupId);
+  const student = group.students.find(s=>s.id===studentId);
+  if(field==='name') student.name = value;
+  if(field==='amount') student.amount = parseFloat(value)||0;
+  if(field==='paidAmount'){
+    student.paidAmount = parseFloat(value)||0;
+    if(student.paid) updateLogAmount(studentId, student.paidAmount);
+  }
+  save(); renderSummary();
+}
+
+function setGroupField(day, groupId, field, value){
+  const group = data[day].find(g=>g.id===groupId);
+  if(field==='name') group.name = value;
+  if(field==='defaultAmount') group.defaultAmount = parseFloat(value)||0;
+  if(field==='defaultCut') group.defaultCut = parseFloat(value)||0;
+  save();
+}
+
+function addGroup(day){
+  data[day].push({id:uid(), name:'New group', defaultAmount:315000, defaultCut:40, students:[]});
+  save(); render();
+}
+function removeGroup(day, groupId){
+  if(!confirm('Remove this group and all its students?')) return;
+  data[day] = data[day].filter(g=>g.id!==groupId);
+  save(); render();
+}
+function addStudent(day, groupId){
+  const group = data[day].find(g=>g.id===groupId);
+  group.students.push({id:uid(), name:'New student', amount:group.defaultAmount, paid:false, paidAmount:0});
+  save(); render();
+}
+function removeStudent(day, groupId, studentId){
+  const group = data[day].find(g=>g.id===groupId);
+  group.students = group.students.filter(s=>s.id!==studentId);
+  save(); render();
+}
+
+function startNewMonth(){
+  if(!confirm("Start a new month? This will reset every student to unpaid. Already-recorded payments stay in the history used for last month's total.")) return;
+  ['mwf','tts'].forEach(day=>{
+    data[day].forEach(g=>{
+      g.students.forEach(s=>{ s.paid=false; s.paidAmount=0; });
+    });
+  });
+  save(); render();
+}
+
+function allStudents(){
+  const out=[];
+  ['mwf','tts'].forEach(day=>{
+    data[day].forEach(g=>g.students.forEach(s=>out.push({...s, day, groupId:g.id, groupName:g.name})));
+  });
+  return out;
+}
+
+function renderSummary(){
+  const students = allStudents();
+  const due = students.reduce((a,s)=>a+s.amount,0);
+  const paid = students.reduce((a,s)=>a+(s.paid?(s.paidAmount||s.amount):0),0);
+  const unpaid = due-paid;
+
+  const now = new Date();
+  const prev = new Date(now.getFullYear(), now.getMonth()-1, 1);
+  const prevKey = monthKey(prev);
+  const lastMonth = data.log.filter(e=>e.month===prevKey).reduce((a,e)=>a+(e.amount||0),0);
+
+  document.getElementById('sumDue').textContent = money(due);
+  document.getElementById('sumPaid').textContent = money(paid);
+  document.getElementById('sumUnpaid').textContent = money(unpaid);
+  document.getElementById('sumLastMonth').textContent = money(lastMonth);
+
+  document.getElementById('todayLabel').textContent = now.toLocaleDateString(undefined,{weekday:'long', year:'numeric', month:'long', day:'numeric'});
+}
+
+function escapeAttr(s){
+  return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+}
+
+function renderPage(){
+  const el = document.getElementById('pageContent');
+  const groups = data[activeDay];
+
+  if(groups.length === 0){
+    el.innerHTML = `<div class="empty-state">
+      <div class="big">No groups yet</div>
+      <div class="small">Add a class group to start tracking payments for this schedule.</div>
+    </div>
+    <button class="add-group" data-action="addgroup" data-day="${activeDay}">+ Add group</button>`;
+    return;
+  }
+
+  let html = '';
+  groups.forEach(group=>{
+    html += `<div class="group" data-group="${group.id}">
+      <div class="group-head">
+        <input class="gname" value="${escapeAttr(group.name)}" data-action="gname" data-day="${activeDay}" data-group="${group.id}">
+        <div class="group-defaults">
+          <label>Default <input type="number" data-action="gdefault" data-day="${activeDay}" data-group="${group.id}" value="${group.defaultAmount}"></label>
+          <label>Cut % <input type="number" data-action="gcut" data-day="${activeDay}" data-group="${group.id}" value="${group.defaultCut}"></label>
+          <button class="group-del" data-action="gdel" data-day="${activeDay}" data-group="${group.id}" title="Remove group">&times;</button>
+        </div>
+      </div>
+      <table class="students">
+        <thead><tr><th style="width:38%">Student</th><th>Amount</th><th>Paid</th><th>Status</th><th></th></tr></thead>
+        <tbody>`;
+    group.students.forEach(s=>{
+      html += `<tr>
+        <td><input class="sname" value="${escapeAttr(s.name)}" data-action="sname" data-day="${activeDay}" data-group="${group.id}" data-student="${s.id}"></td>
+        <td><input class="samount" type="number" value="${s.amount}" data-action="samount" data-day="${activeDay}" data-group="${group.id}" data-student="${s.id}"></td>
+        <td><input class="samount" type="number" value="${s.paidAmount||0}" data-action="spaidamount" data-day="${activeDay}" data-group="${group.id}" data-student="${s.id}" ${s.paid?'':'disabled style="opacity:.4"'}></td>
+        <td><button class="status-toggle ${s.paid?'is-paid':'is-unpaid'}" data-action="toggle" data-day="${activeDay}" data-group="${group.id}" data-student="${s.id}">${s.paid?'Paid':'Unpaid'}</button></td>
+        <td><button class="row-del" data-action="sdel" data-day="${activeDay}" data-group="${group.id}" data-student="${s.id}" title="Remove student">&times;</button></td>
+      </tr>`;
+    });
+    html += `</tbody></table>
+      <button class="add-student" data-action="addstudent" data-day="${activeDay}" data-group="${group.id}">+ Add student</button>
+    </div>`;
+  });
+
+  html += `<button class="add-group" data-action="addgroup" data-day="${activeDay}">+ Add group</button>`;
+  el.innerHTML = html;
+}
+
+function render(){
+  renderPage();
+  renderSummary();
+  buildScopeOptions();
+}
+
+document.getElementById('tabMwf').addEventListener('click', ()=>switchTab('mwf'));
+document.getElementById('tabTts').addEventListener('click', ()=>switchTab('tts'));
+function switchTab(day){
+  activeDay = day;
+  document.getElementById('tabMwf').classList.toggle('active', day==='mwf');
+  document.getElementById('tabTts').classList.toggle('active', day==='tts');
+  renderPage();
+}
+
+document.body.addEventListener('click', e=>{
+  const t = e.target.closest('[data-action]');
+  if(!t) return;
+  const action = t.dataset.action;
+  const day = t.dataset.day;
+  if(action==='toggle') togglePaid(day, t.dataset.group, t.dataset.student);
+  if(action==='sdel') removeStudent(day, t.dataset.group, t.dataset.student);
+  if(action==='gdel') removeGroup(day, t.dataset.group);
+  if(action==='addstudent') addStudent(day, t.dataset.group);
+  if(action==='addgroup') addGroup(day);
+});
+
+document.body.addEventListener('change', e=>{
+  const t = e.target.closest('[data-action]');
+  if(!t) return;
+  const action = t.dataset.action;
+  const day = t.dataset.day;
+  if(action==='sname') setStudentField(day, t.dataset.group, t.dataset.student, 'name', t.value);
+  if(action==='samount') setStudentField(day, t.dataset.group, t.dataset.student, 'amount', t.value);
+  if(action==='spaidamount') setStudentField(day, t.dataset.group, t.dataset.student, 'paidAmount', t.value);
+  if(action==='gname') setGroupField(day, t.dataset.group, 'name', t.value);
+  if(action==='gdefault') setGroupField(day, t.dataset.group, 'defaultAmount', t.value);
+  if(action==='gcut') setGroupField(day, t.dataset.group, 'defaultCut', t.value);
+});
+
+document.getElementById('newMonthBtn').addEventListener('click', startNewMonth);
+
+const overlay = document.getElementById('modalOverlay');
+const scopeSelect = document.getElementById('scopeSelect');
+const cutInput = document.getElementById('cutInput');
+
+function buildScopeOptions(){
+  let html = `<option value="all">All groups</option>
+    <option value="mwf">MWF — all groups</option>
+    <option value="tts">TTS — all groups</option>`;
+  ['mwf','tts'].forEach(day=>{
+    data[day].forEach(g=>{
+      html += `<option value="${day}:${g.id}">${day.toUpperCase()} — ${escapeAttr(g.name)}</option>`;
+    });
+  });
+  scopeSelect.innerHTML = html;
+}
+
+function computeScopeTotal(scope){
+  let students = allStudents();
+  if(scope==='mwf') students = students.filter(s=>s.day==='mwf');
+  else if(scope==='tts') students = students.filter(s=>s.day==='tts');
+  else if(scope!=='all'){
+    const [day, groupId] = scope.split(':');
+    students = students.filter(s=>s.day===day && s.groupId===groupId);
+  }
+  return students.reduce((a,s)=>a+(s.paid?(s.paidAmount||s.amount):0),0);
+}
+
+function updatePayoutResult(){
+  const scope = scopeSelect.value;
+  const total = computeScopeTotal(scope);
+  let cutPct = parseFloat(cutInput.value)||0;
+  if(scope.includes(':')){
+    const [day, groupId] = scope.split(':');
+    const g = data[day].find(g=>g.id===groupId);
+    if(g && cutInput.dataset.touched!=='1'){ cutInput.value = g.defaultCut; cutPct = g.defaultCut; }
+  }
+  document.getElementById('resTotal').textContent = money(total);
+  document.getElementById('resPct').textContent = cutPct + '%';
+  document.getElementById('resCut').textContent = money(total*cutPct/100);
+}
+
+document.getElementById('openPayout').addEventListener('click', ()=>{
+  cutInput.dataset.touched = '0';
+  overlay.classList.add('open');
+  updatePayoutResult();
+});
+document.getElementById('modalClose').addEventListener('click', ()=>overlay.classList.remove('open'));
+document.getElementById('modalDone').addEventListener('click', ()=>overlay.classList.remove('open'));
+overlay.addEventListener('click', e=>{ if(e.target===overlay) overlay.classList.remove('open'); });
+scopeSelect.addEventListener('change', updatePayoutResult);
+cutInput.addEventListener('input', ()=>{ cutInput.dataset.touched='1'; updatePayoutResult(); });
+
+render();
+</script>
+</body>
+</html>
